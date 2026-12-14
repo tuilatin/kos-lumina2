@@ -1,0 +1,27 @@
+const assert = require('node:assert/strict');
+const { execFileSync, spawnSync } = require('node:child_process');
+const { PrismaClient } = require('@prisma/client');
+const { assertLocalEnvironment } = require(require('node:path').resolve('dist/demo/policy'));
+assertLocalEnvironment(process.env);
+const db = new PrismaClient();
+(async () => {
+  const seed = (...args) => execFileSync(process.execPath, ['dist/demo/seed.js', ...args], { stdio: 'pipe' });
+  const original = await db.project.findUniqueOrThrow({ where: { id: 'DEMO-PROJECT-A' } });
+  await db.project.update({ where: { id: original.id }, data: { name: 'Seed preserves intern edits' } });
+  const before = await db.employee.count();
+  seed(); seed();
+  assert.equal(await db.employee.count(), before);
+  assert.equal((await db.project.findUniqueOrThrow({ where: { id: original.id } })).name, 'Seed preserves intern edits');
+  await db.employee.create({ data: { id: 'VERIFY-RESET', email: 'reset-check@example.test', fullName: 'Disposable reset sentinel' } });
+  seed('--reset');
+  assert.equal(await db.employee.count(), 4);
+  assert.equal(await db.project.count(), 2);
+  assert.equal(await db.employee.findUnique({ where: { id: 'VERIFY-RESET' } }), null);
+  assert.equal((await db.project.findUniqueOrThrow({ where: { id: original.id } })).name, 'Demo Customer Portal');
+  assert.equal((await db.config.findUniqueOrThrow({ where: { key: 'PROJECT_WRITEBACK_MODE' } })).value, 'db_only');
+  assert.ok(await db.webPermission.count() > 0);
+  const denied = spawnSync(process.execPath, ['dist/demo/seed.js', '--reset'], { env: { ...process.env, DATABASE_URL: 'postgresql://demo:fake@production.invalid/production' }, encoding: 'utf8' });
+  assert.notEqual(denied.status, 0);
+  assert.match(denied.stderr, /Local requires a local PostgreSQL/);
+  console.log('PASS: seed is idempotent, preserves edits, reset restores all fixtures/RBAC and rejects an external database before writing.');
+})().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => db.$disconnect());

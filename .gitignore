@@ -1,0 +1,17 @@
+**/node_modules/
+**/dist/
+**/coverage/
+**/.vite*/
+.env
+.env.*
+!.env.example
+!**/.env.local.example
+**/*.log
+**/ethereal_links.txt
+**/*credentials*.json
+**/*service-account*.json
+*.pem
+*.key
+.local/
+.verification/
+.DS_Store

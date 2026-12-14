@@ -1,0 +1,38 @@
+# Use only a local runner without production secrets or network access.
+stages: [verify]
+api:
+  image: node:22-alpine
+  stage: verify
+  script:
+    - cd api
+    - npm ci
+    - npx prisma generate
+    - npm run build
+    - npm test
+web:
+  image: node:22-alpine
+  stage: verify
+  variables:
+    VITE_API_BASE_URL: /
+    VITE_ALLOWED_LOGIN_DOMAIN: example.test
+  script:
+    - cd web
+    - npm ci
+    - npm run lint
+    - npm run typecheck
+    - npm test
+    - npm run build
+shareable:
+  image: node:22-alpine
+  stage: verify
+  before_script:
+    - apk add --no-cache git
+  script:
+    - node scripts/check-shareable.mjs
+secrets:
+  image:
+    name: ghcr.io/gitleaks/gitleaks:latest
+    entrypoint: [""]
+  stage: verify
+  script:
+    - gitleaks dir . --redact --no-banner

@@ -1,0 +1,29 @@
+<div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333; line-height: 1.5; max-width: 600px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 4px;">
+    <div style="background-color: #0d47a1; color: #ffffff; padding: 15px; text-align: center; border-radius: 4px 4px 0 0;">
+        <h2 style="margin: 0; font-size: 18px; letter-spacing: 0.5px;">NEW ALLOCATION CLAIM</h2>
+    </div>
+
+    <div style="padding: 20px;">
+        <p style="margin-top: 0;">Hi <strong><%= pmoName %></strong>,</p>
+        <p>A new allocation claim has been submitted and is pending your review.</p>
+
+        <div style="background-color: #f8f9fa; border-left: 4px solid #0d47a1; padding: 15px; margin: 15px 0;">
+            <p style="margin: 0 0 10px 0;"><strong>Project:</strong> <%= projectName %></p>
+            <p style="margin: 0 0 10px 0;"><strong>Employee:</strong> <%= employeeName %></p>
+            <p style="margin: 0 0 10px 0;"><strong>Requested by:</strong> <%= requestedBy %></p>
+            <p style="margin: 0;"><strong>Workload details:</strong> <%= workloadInfo %></p>
+        </div>
+
+        <p>Please review and approve or reject this claim in the Lumina Dashboard.</p>
+
+        <div style="text-align: center; margin: 25px 0;">
+            <a href="<%= claimUrl %>" style="background-color: #0d47a1; color: #ffffff; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">
+                Review Claim
+            </a>
+        </div>
+
+        <p style="font-size: 12px; color: #888; text-align: center; margin-bottom: 0;">
+            Automated message from Lumina.<br>Please do not reply directly to this email.
+        </p>
+    </div>
+</div>

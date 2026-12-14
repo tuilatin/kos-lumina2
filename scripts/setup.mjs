@@ -1,0 +1,13 @@
+import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const root = new URL('../', import.meta.url);
+const path = name => fileURLToPath(new URL(name, root));
+const rootEnv = path('.env');
+if (!existsSync(rootEnv)) writeFileSync(rootEnv, `POSTGRES_PASSWORD=${randomBytes(24).toString('hex')}\nJWT_SECRET=${randomBytes(32).toString('hex')}\n`);
+const env = Object.fromEntries(readFileSync(rootEnv, 'utf8').split(/\r?\n/).filter(line => line && !line.startsWith('#')).map(line => { const i = line.indexOf('='); return [line.slice(0, i), line.slice(i + 1)]; }));
+for (const key of ['POSTGRES_PASSWORD', 'JWT_SECRET']) if (!/^[a-f0-9]{48,}$/.test(env[key] || '')) throw new Error(`${key}: run setup with a missing .env to generate local secrets, or provide random hex values.`);
+const apiEnv = readFileSync(path('api/.env.local.example'), 'utf8').replace('lumina2:GENERATE_LOCALLY@', `lumina2:${env.POSTGRES_PASSWORD}@`).replace('JWT_SECRET=GENERATE_LOCALLY', `JWT_SECRET=${env.JWT_SECRET}`);
+if (!existsSync(path('api/.env.local'))) writeFileSync(path('api/.env.local'), apiEnv);
+if (!existsSync(path('web/.env.local'))) writeFileSync(path('web/.env.local'), readFileSync(path('web/.env.local.example')));
+console.log('Local env files ready. Existing files preserved. No production credentials required.');

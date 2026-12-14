@@ -1,0 +1,279 @@
+<div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333; line-height: 1.4; max-width: 1200px; margin: 0 auto; border: 1px solid #e0e0e0; box-shadow: 0 2px 5px rgba(0,0,0,0.05); background-color: #fff;">
+    
+    <div style="background-color: #0d47a1; color: #ffffff; padding: 25px; text-align: center; border-radius: 4px 4px 0 0;">
+        <h2 style="margin: 0; font-size: 22px; text-transform: uppercase; letter-spacing: 1px;"><%= reportType %></h2>
+        <p style="margin: 5px 0 0 0; font-size: 16px; opacity: 0.9;">
+            <%= period %> | <%= entityType %>: <strong><%= entityName %></strong>
+        </p>
+    </div>
+
+    <div style="padding: 20px;">
+        <p>Hi All,</p>
+        <p>Please find the summary of <strong>Ongoing Projects, Capacity, and Resource Allocation</strong> for <strong><%= entityType %> <%= entityName %></strong> for the period of <strong><%= period %></strong>.</p>
+
+        <% if (metrics) { %>
+        <h3 style="color: #0d47a1; border-bottom: 2px solid #eee; padding-bottom: 8px; margin-top: 20px;">1. Report Overview</h3>
+        
+        <div style="display: flex; gap: 20px; text-align: center; margin-bottom: 30px;">
+            <div style="flex: 1; background-color: #e3f2fd; padding: 15px; border-radius: 8px; border: 1px solid #90caf9;">
+                <div style="font-size: 32px; font-weight: bold; color: #0d47a1;">
+                    <%= metrics.required %>
+                </div>
+                <div style="font-size: 14px; color: #555; font-weight: 600;">Total Projects Required</div>
+            </div>
+
+            <div style="flex: 1; background-color: #e8f5e9; padding: 15px; border-radius: 8px; border: 1px solid #c8e6c9;">
+                <div style="font-size: 32px; font-weight: bold; color: #2e7d32;">
+                    <%= metrics.submitted %>
+                </div>
+                <div style="font-size: 14px; color: #555; font-weight: 600;">Submitted Reports <img src="https://img.icons8.com/emoji/48/check-mark-button-emoji.png" width="16" style="vertical-align: text-bottom;" /></div>
+            </div>
+
+            <div style="flex: 1; background-color: #ffebee; padding: 15px; border-radius: 8px; border: 1px solid #ffcdd2;">
+                <div style="font-size: 32px; font-weight: bold; color: #c62828;">
+                    <%= metrics.pending %>
+                </div>
+                <div style="font-size: 14px; color: #555; font-weight: 600;">Pending Reports <img src="https://img.icons8.com/emoji/48/cross-mark-emoji.png" width="16" style="vertical-align: text-bottom;" /></div>
+            </div>
+        </div>
+        <% } %>
+
+        <% if (capacity) { %>
+        <h3 style="color: #0d47a1; border-bottom: 2px solid #eee; padding-bottom: 8px; margin-top: 20px;">Capacity Overview</h3>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; text-align: center;">
+            <thead>
+                <tr style="background-color: #f4f6f8; font-size: 13px; color: #555;">
+                    <th style="border: 1px solid #e0e0e0; padding: 10px;">Total HC</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 10px;">Total Capacity (MD)</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 10px;">Billable (MD)</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 10px;">Non-Billable (MD)</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 10px;">Not Utilized (MD)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="border: 1px solid #e0e0e0; padding: 12px; font-size: 16px; font-weight: bold;"><%= capacity.headCount %></td>
+                    <td style="border: 1px solid #e0e0e0; padding: 12px; font-size: 16px; font-weight: bold;"><%= capacity.totalMD %></td>
+                    <td style="border: 1px solid #e0e0e0; padding: 12px; font-size: 16px; color: #2e7d32; font-weight: bold;"><%= capacity.billableMD %></td>
+                    <td style="border: 1px solid #e0e0e0; padding: 12px; font-size: 16px;"><%= capacity.nonBillableMD %></td>
+                    <td style="border: 1px solid #e0e0e0; padding: 12px; font-size: 16px; color: #c62828;"><%= capacity.idleMD %></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div style="display: flex; width: 100%; gap: 15px; align-items: stretch; margin-bottom: 30px;">
+            <div style="flex: 1; background-color: #fff8e1; border-left: 5px solid #ffc107; padding: 10px; border-radius: 4px;">
+                <strong style="color: #b00020; display: block; margin-bottom: 5px;">
+                    <img src="https://img.icons8.com/fluency/48/high-priority.png" width="16" style="vertical-align: middle;" /> 
+                    Overload (<%= capacity.overloads.length %>)
+                </strong>
+                <div style="margin: 0; white-space: pre-wrap; font-size: 13px; color: #444; text-align: left;">
+                    <% capacity.overloads.forEach(function(member) { %>- <%= member %><br><% }); %>
+                    <% if (capacity.overloads.length === 0) { %><span style="color: #888;">None</span><% } %>
+                </div>
+            </div>
+
+            <div style="flex: 1; background-color: #e8f5e9; border-left: 5px solid #4caf50; padding: 10px; border-radius: 4px;">
+                <strong style="color: #2e7d32; display: block; margin-bottom: 5px;">
+                    <img src="https://img.icons8.com/color/48/down-squared.png" width="16" style="vertical-align: middle;" /> 
+                    Underload (<%= capacity.underloads.length %>)
+                </strong>
+                <div style="margin: 0; white-space: pre-wrap; font-size: 13px; color: #444; text-align: left;">
+                    <% capacity.underloads.forEach(function(member) { %>- <%= member %><br><% }); %>
+                    <% if (capacity.underloads.length === 0) { %><span style="color: #888;">None</span><% } %>
+                </div>
+            </div>
+
+            <div style="flex: 1; background-color: #f5f5f5; border-left: 5px solid #9e9e9e; padding: 10px; border-radius: 4px;">
+                <strong style="color: #616161; display: block; margin-bottom: 5px;">
+                    <img src="https://img.icons8.com/color/48/sleep.png" width="16" style="vertical-align: middle;" /> 
+                    Idle (<%= capacity.idles.length %>)
+                </strong>
+                <div style="margin: 0; white-space: pre-wrap; font-size: 13px; color: #444; text-align: left;">
+                    <% capacity.idles.forEach(function(member) { %>- <%= member %><br><% }); %>
+                    <% if (capacity.idles.length === 0) { %><span style="color: #888;">None</span><% } %>
+                </div>
+            </div>
+        </div>
+        <% } %>
+
+        <!-- BILLABLE PROJECTS SECTION -->
+        <h3 style="color: #0d47a1; border-bottom: 2px solid #eee; padding-bottom: 8px; margin-top: 30px;">Billable Projects (Status="DELIVERING")</h3>
+        
+        <% if (billableProjects && billableProjects.length > 0) { %>
+        <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 15px;">
+            <thead>
+                <tr style="background-color: #f4f6f8; color: #333; text-align: left;">
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 8%;">Project ID</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 14%;">Project Name</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 8%;">Status</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 10%;">PM</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 30%;">Performance (MD)</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 18%;">Payment Status (MD)</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 12%; background-color: #e3f2fd; text-align: center;">Report Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% billableProjects.forEach(function(proj) { %>
+                <tr style="vertical-align: top;">
+                    <td style="border: 1px solid #e0e0e0; padding: 8px;"><%= proj.id %></td>
+                    <td style="border: 1px solid #e0e0e0; padding: 8px;"><strong><%= proj.name %></strong></td>
+                    <td style="border: 1px solid #e0e0e0; padding: 8px;"><%= proj.status %></td>
+                    <td style="border: 1px solid #e0e0e0; padding: 8px;">
+                        <% if (proj.pm) { %><%= proj.pm %><% } else { %><span style="color:orange;">N/A</span><% } %>
+                    </td>
+                    <td style="border: 1px solid #e0e0e0; padding: 8px; line-height: 1.4;">
+                        <div style="margin-bottom: 3px;"><strong>Total Sales:</strong> <span style="color: #0d47a1; font-weight: bold;"><%= proj.perf.saleMd %></span></div>
+                        <div style="margin-bottom: 3px;"><strong>Budget:</strong> <span style="color: #0d47a1; font-weight: bold;"><%= proj.perf.allocMd %></span></div>
+                        <div style="margin-bottom: 3px;"><strong>Total Plan Cost:</strong> <%= proj.perf.totalPlan %></div>
+                        <div style="margin-bottom: 3px;"><strong>KD Labor Cost:</strong> <%= proj.perf.kdCost %></div>
+                        <div style="margin-bottom: 3px;"><strong>Non-KD Cost:</strong> <span style="color: #555; font-weight: bold;"><%= proj.perf.nonKdCost %></span></div>
+                        <div style="margin-bottom: 3px;"><strong>Actual Cost:</strong> <%= proj.perf.actualCost %></div>
+                        <div style="margin-bottom: 3px;"><strong>Effort to Complete:</strong> <span style="color: #0d47a1; font-weight: bold;"><%= proj.perf.remainCost %></span></div>
+                        <div><strong>Remaining Budget:</strong> <%= proj.perf.remainBudget %></div>
+                    </td>
+                    <td style="border: 1px solid #e0e0e0; padding: 8px; line-height: 1.4;">
+                        <strong>Paid:</strong> <%= proj.pay.paidMd %><br>
+                        <strong>Invoiced:</strong> <%= proj.pay.invoicedMd %><br>
+                        <strong>Remaining:</strong> <%= proj.pay.remainingMd %>
+                    </td>
+                    <td style="border: 1px solid #e0e0e0; padding: 8px; text-align: center;">
+                        <% if (proj.reportSent) { %>
+                            <div style="color: #2e7d32; font-weight: bold; background-color: #e8f5e9; padding: 4px; border-radius: 4px; display: inline-block;">
+                                Sent <img src="https://img.icons8.com/emoji/48/check-mark-button-emoji.png" width="12"/>
+                            </div>
+                            <div style="font-size: 10px; color: #666; margin-top: 4px;"><%= proj.reportTime %></div>
+                        <% } else { %>
+                            <div style="color: #c62828; font-weight: bold; background-color: #ffebee; padding: 4px; border-radius: 4px; display: inline-block;">
+                                Not submit yet <img src="https://img.icons8.com/fluency/48/high-priority.png" width="12"/>
+                            </div>
+                        <% } %>
+                    </td>
+                </tr>
+                <% }); %>
+            </tbody>
+        </table>
+        <% } else { %>
+        <p style="font-size: 13px; color: #555; background-color: #f8f9fa; border: 1px solid #e0e0e0; padding: 12px; border-radius: 4px;">
+            No "DELIVERING" Billable projects found for this <%= entityType %>.
+        </p>
+        <% } %>
+
+        <!-- NON-BILLABLE PROJECTS SECTION -->
+        <h3 style="color: #0d47a1; border-bottom: 2px solid #eee; padding-bottom: 8px; margin-top: 30px;">Non-Billable Projects</h3>
+        
+        <% if (nonBillableProjects && nonBillableProjects.length > 0) { %>
+        <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 15px;">
+            <thead>
+                <tr style="background-color: #f4f6f8; color: #333; text-align: left;">
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 8%;">Project ID</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 14%;">Project Name</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 8%;">Status</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 10%;">PM</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 35%;">Performance (MD)</th>
+                    <th style="border: 1px solid #e0e0e0; padding: 8px; width: 15%; background-color: #e3f2fd; text-align: center;">Report Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% nonBillableProjects.forEach(function(proj) { %>
+                <tr style="vertical-align: top;">
+                    <td style="border: 1px solid #e0e0e0; padding: 8px;"><%= proj.id %></td>
+                    <td style="border: 1px solid #e0e0e0; padding: 8px;"><strong><%= proj.name %></strong></td>
+                    <td style="border: 1px solid #e0e0e0; padding: 8px;"><%= proj.status %></td>
+                    <td style="border: 1px solid #e0e0e0; padding: 8px;">
+                        <% if (proj.pm) { %><%= proj.pm %><% } else { %>N/A<% } %>
+                    </td>
+                    <td style="border: 1px solid #e0e0e0; padding: 8px; line-height: 1.4;">
+                        <div style="margin-bottom: 3px;"><strong>Budget:</strong> <span style="color: #0d47a1; font-weight: bold;"><%= proj.perf.allocMd %></span></div>
+                        <div style="margin-bottom: 3px;"><strong>Total Plan Cost:</strong> <%= proj.perf.totalPlan %></div>
+                        <div style="margin-bottom: 3px;"><strong>Actual Cost:</strong> <%= proj.perf.actualCost %></div>
+                        <div style="margin-bottom: 3px;"><strong>Remaining Budget:</strong> <%= proj.perf.remainBudget %></div>
+                    </td>
+                    <td style="border: 1px solid #e0e0e0; padding: 8px; text-align: center;">
+                        <% if (proj.reportSent) { %>
+                            <div style="color: #2e7d32; font-weight: bold; background-color: #e8f5e9; padding: 4px; border-radius: 4px; display: inline-block;">
+                                Sent <img src="https://img.icons8.com/emoji/48/check-mark-button-emoji.png" width="12" />
+                            </div>
+                            <div style="font-size: 10px; color: #666; margin-top: 4px;"><%= proj.reportTime %></div>
+                        <% } else { %>
+                            <div style="color: #c62828; font-weight: bold; background-color: #ffebee; padding: 4px; border-radius: 4px; display: inline-block;">
+                                Not submit yet <img src="https://img.icons8.com/fluency/48/high-priority.png" width="12"/>
+                            </div>
+                        <% } %>
+                    </td>
+                </tr>
+                <% }); %>
+            </tbody>
+        </table>
+        <% } else { %>
+        <p style="font-size: 13px; color: #555; background-color: #f8f9fa; border: 1px solid #e0e0e0; padding: 12px; border-radius: 4px;">
+            No active "Non-Billable" projects found for this <%= entityType %>.
+        </p>
+        <% } %>
+
+        <!-- ACTIONABLE SUGGESTIONS SECTION -->
+        <h3 style="color: #0d47a1; border-bottom: 2px solid #eee; padding-bottom: 8px; margin-top: 30px;">Suggest Actions</h3>
+        <div style="font-size: 13px; color: #333; background-color: #f8f9fa; border: 1px solid #e0e0e0; padding: 15px; border-radius: 4px; line-height: 1.7;">
+            
+            <% if (actionableProjects && actionableProjects.length > 0) { %>
+                <h4 style="color: #b00020; margin-top: 5px; margin-bottom: 5px;">
+                    Actionable Projects <img src="https://img.icons8.com/fluency/48/high-priority.png" width="16" style="vertical-align: middle;" />
+                </h4>
+                <p style="margin: 0 0 10px 0; font-size: 12px;">The following projects require immediate attention:</p>
+                <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 15px;">
+                    <thead>
+                        <tr style="background-color: #e3f2fd; color: #333; text-align: left;">
+                            <th style="border: 1px solid #e0e0e0; padding: 8px; width: 15%;">Project ID</th>
+                            <th style="border: 1px solid #e0e0e0; padding: 8px; width: 25%;">Project Name</th>
+                            <th style="border: 1px solid #e0e0e0; padding: 8px; width: 20%; text-align: center;">Link</th>
+                            <th style="border: 1px solid #e0e0e0; padding: 8px; width: 40%;">Action Required</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% actionableProjects.forEach(function(proj) { %>
+                        <tr style="vertical-align: top; background-color: #fff;">
+                            <td style="border: 1px solid #e0e0e0; padding: 8px;"><%= proj.id %></td>
+                            <td style="border: 1px solid #e0e0e0; padding: 8px;"><%= proj.name %></td>
+                            <td style="border: 1px solid #e0e0e0; padding: 8px; text-align: center;">
+                                <a href="<%= proj.url %>" style="background-color: #0d47a1; color: #ffffff; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 11px;">
+                                    View Project
+                                </a>
+                            </td>
+                            <td style="border: 1px solid #e0e0e0; padding: 8px;">
+                                <ul style="margin: 0; padding-left: 15px;">
+                                    <% proj.messages.forEach(function(msg) { %>
+                                        <li style="color: #b00020;"><%= msg %></li>
+                                    <% }); %>
+                                </ul>
+                            </td>
+                        </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            <% } else { %>
+                <h4 style="color: #0d47a1; margin-top: 5px; margin-bottom: 5px;">Data Quality & Reports</h4>
+                <p style="margin: 0 0 10px 0; font-size: 13px;">
+                    All active projects have sufficient data and have submitted reports. Good job! <img src="https://img.icons8.com/emoji/48/check-mark-button-emoji.png" width="14" style="vertical-align: middle;" />
+                </p>
+            <% } %>
+
+            <% if (capacity) { %>
+            <h4 style="color: #333; margin-top: 10px; margin-bottom: 5px;">Resource Allocation</h4>
+            <p style="margin: 0 0 10px 0; font-size: 13px;">
+                Review required with PMs to re-allocate workload for <strong>Overloaded, Underloaded, and Idle</strong> members (see section 1).
+                <br>Please access the link below to find members who need workload adjustments and take appropriate action.
+                <br>
+                <a href="<%= appUrl %>/resource-available"
+                   style="background-color: #0d47a1; color: #ffffff; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 11px; margin-top: 5px; display: inline-block;">
+                    Access Visibility Report
+                </a>
+            </p>
+            <% } %>
+
+        </div>
+
+        <div style="margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px; font-size: 12px; color: #999; text-align: center;">
+            <p>This is an automated report generated by the Lumina PMO System.</p>
+        </div>
+    </div>
+</div>

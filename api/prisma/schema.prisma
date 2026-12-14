@@ -1,0 +1,824 @@
+// =============================================================================
+// Lumina Data Warehouse — Unified PostgreSQL Schema
+// Managed by Prisma
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["analytics", "lumina"]
+}
+
+// =============================================================================
+// SCHEMA: analytics — BI Dashboard (Synced via n8n)
+// =============================================================================
+
+/// CRM Opportunities synced from Twenty CRM
+model DimOpportunity {
+  id            String   @id @default(uuid())
+  crmId         String   @unique
+  name          String
+  stage         String
+  value         Decimal? @db.Decimal(15, 2)
+  estimatedCost Decimal? @db.Decimal(15, 2)
+  probability   Int?
+  ownerName     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@schema("analytics")
+}
+
+/// Cash flow transactions synced from ERPNext
+model FactCashFlow {
+  id              String   @id @default(uuid())
+  erpId           String   @unique
+  type            String
+  projectCode     String?
+  amount          Decimal  @db.Decimal(15, 2)
+  currency        String   @default("VND")
+  transactionDate DateTime
+  category        String?
+  description     String?
+  createdAt       DateTime @default(now())
+
+  @@schema("analytics")
+}
+
+// =============================================================================
+// SCHEMA: lumina — Lumina PMO Application
+// =============================================================================
+
+// ---------------------------------------------------------------------------
+// 1. Organization Structure
+// ---------------------------------------------------------------------------
+
+model Squad {
+  id             String       @id @db.VarChar(20)
+  name           String       @db.VarChar(100)
+  description    String?
+  leadEmployeeId String?      @db.VarChar(20)
+  lead           Employee?    @relation("SquadLead", fields: [leadEmployeeId], references: [id])
+  employees      Employee[]   @relation("EmployeeSquad")
+  projects       Project[]
+  raidItems      RaidItem[]
+  pnlReports     PnlReport[]
+  expenses       Expense[]
+  tribeLinks     TribeSquad[]
+
+  @@schema("lumina")
+}
+
+model Chapter {
+  id             String     @id @db.VarChar(20)
+  name           String     @db.VarChar(100)
+  description    String?
+  leadEmployeeId String?    @db.VarChar(20)
+  lead           Employee?  @relation("ChapterLead", fields: [leadEmployeeId], references: [id])
+  employees      Employee[] @relation("EmployeeChapter")
+
+  @@schema("lumina")
+}
+
+model Tribe {
+  id             String       @id @db.VarChar(20)
+  name           String       @db.VarChar(100)
+  description    String?
+  leadEmployeeId String?      @db.VarChar(20)
+  lead           Employee?    @relation("TribeLead", fields: [leadEmployeeId], references: [id])
+  squadLinks     TribeSquad[]
+
+  @@schema("lumina")
+}
+
+model TribeSquad {
+  tribeId String @db.VarChar(20)
+  squadId String @db.VarChar(20)
+  tribe   Tribe  @relation(fields: [tribeId], references: [id])
+  squad   Squad  @relation(fields: [squadId], references: [id])
+
+  @@id([tribeId, squadId])
+  @@schema("lumina")
+}
+
+model Client {
+  id               String     @id @db.VarChar(20)
+  name             String     @db.VarChar(255)
+  officialName     String?    @db.VarChar(255)
+  country          String?    @db.VarChar(100)
+  accountManagerId String?    @db.VarChar(20)
+  accountManager   Employee?  @relation("ClientAM", fields: [accountManagerId], references: [id])
+  projects         Project[]
+  contracts        Contract[]
+
+  @@schema("lumina")
+}
+
+/// Synced from ERPNext via n8n. Lumina treats as read-mostly.
+model Employee {
+  id         String    @id @db.VarChar(20)
+  fullName   String    @db.VarChar(255)
+  email      String    @unique @db.VarChar(255)
+  jobTitle   String?   @db.VarChar(100)
+  department String?   @db.VarChar(100)
+  squadId    String?   @db.VarChar(20)
+  chapterId  String?   @db.VarChar(20)
+  level      String?   @db.VarChar(20)
+  seniority  Decimal?  @db.Decimal(4, 2)
+  startDate  DateTime? @db.Date
+  endDate    DateTime? @db.Date
+  typeName   String?   @db.VarChar(50)
+  role       String?   @db.VarChar(50)
+
+  squad   Squad?   @relation("EmployeeSquad", fields: [squadId], references: [id])
+  chapter Chapter? @relation("EmployeeChapter", fields: [chapterId], references: [id])
+
+  // Reverse relations
+  ledSquads                Squad[]            @relation("SquadLead")
+  ledChapters              Chapter[]          @relation("ChapterLead")
+  ledTribes                Tribe[]            @relation("TribeLead")
+  managedClients           Client[]           @relation("ClientAM")
+  managedProjects          Project[]          @relation("ProjectPM")
+  amProjects               Project[]          @relation("ProjectAM")
+  dmProjects               Project[]          @relation("ProjectDM")
+  createdProjects          Project[]          @relation("ProjectCreator")
+  allocations              Allocation[]
+  allocClaims              AllocClaim[]
+  requestedClaims          AllocClaim[]       @relation("ClaimRequester")
+  assignedClaims           AllocClaim[]       @relation("ClaimAssignedReviewer")
+  reviewedClaims           AllocClaim[]       @relation("ClaimActualReviewer")
+  raidItems                RaidItem[]
+  actionItems              ActionItem[]
+  logworkEntries           Logwork[]
+  budgetRequests           Budget[]           @relation("BudgetRequestBy")
+  budgetApprovals          Budget[]           @relation("BudgetApprovedBy")
+  budgetSnapshots          BudgetSnapshot[]
+  weeklyReports            WeeklyReport[]
+  notifications            Notification[]
+  pushSubscriptions        PushSubscription[]
+  skillAssessments             SkillAssessment[]         @relation("SkillAssessmentEmployee")
+  assessedSkillAssessments     SkillAssessment[]         @relation("SkillAssessmentAssessedBy")
+  lockedSkillPeriods           SkillPeriodLock[]         @relation("SkillPeriodLockLockedBy")
+  skillAuditLogs               SkillAuditLog[]           @relation("SkillAuditLogChangedBy")
+  capabilityGroupMemberships   EmployeeCapabilityGroup[] @relation("EmployeeCapabilityGroupMember")
+  assignedCapabilityGroups     EmployeeCapabilityGroup[] @relation("EmployeeCapabilityGroupAssignedBy")
+
+  @@schema("lumina")
+}
+
+// App-owned records: never imported from or written back to Google Sheets.
+model Notification {
+  id          String    @id @default(uuid())
+  recipientId String    @db.VarChar(20)
+  eventKey    String    @db.VarChar(200)
+  type        String    @db.VarChar(60)
+  title       String    @db.VarChar(255)
+  body        String
+  url         String    @db.VarChar(1000)
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  recipient  Employee               @relation(fields: [recipientId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@unique([recipientId, eventKey])
+  @@index([recipientId, createdAt])
+  @@index([recipientId, readAt])
+  @@schema("lumina")
+}
+
+model PushSubscription {
+  id          String   @id @default(uuid())
+  recipientId String   @db.VarChar(20)
+  endpoint    String   @unique
+  p256dh      String   @db.VarChar(100)
+  auth        String   @db.VarChar(50)
+  active      Boolean  @default(true)
+  lastSeenAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  recipient  Employee               @relation(fields: [recipientId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@index([recipientId, active])
+  @@schema("lumina")
+}
+
+model NotificationDelivery {
+  id             String    @id @default(uuid())
+  notificationId String
+  channel        String    @db.VarChar(10)
+  subscriptionId String?
+  status         String    @default("PENDING") @db.VarChar(15)
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime  @default(now())
+  lockedUntil    DateTime?
+  lockToken      String?
+  sentAt         DateTime?
+  lastError      String?   @db.VarChar(100)
+  email          Json?
+  createdAt      DateTime  @default(now())
+
+  notification Notification      @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  subscription PushSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([status, nextAttemptAt])
+  @@index([status, lockedUntil])
+  @@index([notificationId])
+  @@schema("lumina")
+}
+
+// ---------------------------------------------------------------------------
+// 2. Projects & Contracts
+// ---------------------------------------------------------------------------
+
+model Project {
+  id          String    @id @db.VarChar(20)
+  name        String    @db.VarChar(255)
+  clientId    String?   @db.VarChar(20)
+  startDate   DateTime? @db.Date
+  endDate     DateTime? @db.Date
+  status      String?   @db.VarChar(30)
+  type        String?   @db.VarChar(50)
+  subType     String?   @db.VarChar(50)
+  squadId     String?   @db.VarChar(20)
+  pmId        String?   @db.VarChar(20)
+  amId        String?   @db.VarChar(20)
+  dmId        String?   @db.VarChar(20)
+  reportType  String?   @db.VarChar(30)
+  createdById String?   @db.VarChar(20)
+  saleMd      Decimal?  @db.Decimal(10, 2)
+  allocMd     Decimal?  @db.Decimal(10, 2)
+  totalCostMd Decimal?  @db.Decimal(10, 2)
+  expenseMd   Decimal?  @db.Decimal(10, 2)
+
+  client    Client?   @relation(fields: [clientId], references: [id])
+  squad     Squad?    @relation(fields: [squadId], references: [id])
+  pm        Employee? @relation("ProjectPM", fields: [pmId], references: [id])
+  am        Employee? @relation("ProjectAM", fields: [amId], references: [id])
+  dm        Employee? @relation("ProjectDM", fields: [dmId], references: [id])
+  createdBy Employee? @relation("ProjectCreator", fields: [createdById], references: [id])
+
+  description   ProjectDescription?
+  allocations   Allocation[]
+  milestones    Milestone[]
+  raidItems     RaidItem[]
+  pnlReports    PnlReport[]
+  weeklyReports WeeklyReport[]
+  actionItems   ActionItem[]
+  contracts     Contract[]
+  payments      Payment[]
+  budgets       Budget[]
+  logwork       Logwork[]
+  expenses      Expense[]
+
+  @@index([pmId])
+  @@index([squadId])
+  @@index([status])
+  @@index([startDate])
+  @@schema("lumina")
+}
+
+model ProjectDescription {
+  id          Int     @id @default(autoincrement())
+  projectId   String  @unique @db.VarChar(20)
+  opportunity String?
+  solution    String?
+  objective   String?
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@schema("lumina")
+}
+
+model Contract {
+  id        String   @id @db.VarChar(100)
+  clientId  String?  @db.VarChar(20)
+  projectId String?  @db.VarChar(20)
+  salesMd   Decimal? @db.Decimal(10, 2)
+
+  client   Client?   @relation(fields: [clientId], references: [id])
+  project  Project?  @relation(fields: [projectId], references: [id])
+  payments Payment[]
+
+  @@schema("lumina")
+}
+
+model Payment {
+  id            Int       @id @default(autoincrement())
+  contractId    String?   @db.VarChar(100)
+  projectId     String?   @db.VarChar(20)
+  milestoneCode String?   @db.VarChar(50)
+  clientName    String?   @db.VarChar(255)
+  paymentName   String?
+  paymentType   String?   @db.VarChar(50)
+  paymentStatus String?   @db.VarChar(30)
+  invoiceDate   DateTime? @db.Date
+  paymentDate   DateTime? @db.Date
+  salesMd       Decimal?  @db.Decimal(10, 2)
+
+  contract Contract? @relation(fields: [contractId], references: [id])
+  project  Project?  @relation(fields: [projectId], references: [id])
+
+  @@index([projectId])
+  @@index([paymentStatus])
+  @@index([invoiceDate])
+  @@schema("lumina")
+}
+
+// ---------------------------------------------------------------------------
+// 3. Resource Allocation (Core Domain)
+// ---------------------------------------------------------------------------
+
+model Allocation {
+  id              String    @id @db.VarChar(20)
+  projectId       String?   @db.VarChar(20)
+  employeeId      String?   @db.VarChar(20)
+  role            String?   @db.VarChar(50)
+  startDate       DateTime? @db.Date
+  endDate         DateTime? @db.Date
+  workload        Decimal?  @db.Decimal(5, 2)
+  seniority       Decimal?  @db.Decimal(4, 2)
+  planMd          Decimal?  @db.Decimal(10, 2)
+  spentMd         Decimal?  @db.Decimal(10, 2)
+  remainMd        Decimal?  @db.Decimal(10, 2)
+  planSrMd        Decimal?  @db.Decimal(10, 2)
+  bookingStatus   String?   @db.VarChar(30)
+  isLocked        Boolean   @default(false)
+  budgetRequestId String?   @db.VarChar(20)
+  note            String?
+
+  project  Project?  @relation(fields: [projectId], references: [id])
+  employee Employee? @relation(fields: [employeeId], references: [id])
+  budget   Budget?   @relation(fields: [budgetRequestId], references: [id])
+
+  @@index([projectId])
+  @@index([employeeId])
+  @@index([startDate])
+  @@schema("lumina")
+}
+
+enum ClaimSource {
+  SHEETS
+  LUMINA
+
+  @@schema("lumina")
+}
+
+model AllocClaim {
+  id                 String      @id @db.VarChar(20)
+  projectId          String?     @db.VarChar(20)
+  employeeId         String?     @db.VarChar(20)
+  planStart          DateTime?   @db.Date
+  planEnd            DateTime?   @db.Date
+  planWorkload       Decimal?    @db.Decimal(5, 2)
+  claimStart         DateTime?   @db.Date
+  claimEnd           DateTime?   @db.Date
+  claimWorkload      Decimal?    @db.Decimal(5, 2)
+  status             String?     @db.VarChar(20)
+  role               String?     @db.VarChar(50)
+  note               String?
+  approvalNote       String?
+  createdAt          DateTime    @default(now()) @db.Timestamptz
+  source             ClaimSource @default(SHEETS)
+  requestedById      String?     @db.VarChar(20)
+  assignedReviewerId String?     @db.VarChar(20)
+  reviewedById       String?     @db.VarChar(20)
+  reviewedAt         DateTime?   @db.Timestamptz
+
+  requestedBy      Employee? @relation("ClaimRequester", fields: [requestedById], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  assignedReviewer Employee? @relation("ClaimAssignedReviewer", fields: [assignedReviewerId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  reviewedBy       Employee? @relation("ClaimActualReviewer", fields: [reviewedById], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  employee Employee? @relation(fields: [employeeId], references: [id])
+
+  @@index([projectId])
+  @@index([employeeId])
+  @@index([status])
+  @@index([source, requestedById])
+  @@index([assignedReviewerId])
+  @@index([reviewedById])
+  @@schema("lumina")
+}
+
+// ---------------------------------------------------------------------------
+// 4. Project Tracking
+// ---------------------------------------------------------------------------
+
+model Milestone {
+  id                 String    @id @db.VarChar(20)
+  projectId          String?   @db.VarChar(20)
+  deliverableName    String?   @db.VarChar(255)
+  startDate          DateTime? @db.Date
+  endDate            DateTime? @db.Date
+  deliveryStatus     String?   @db.VarChar(30)
+  acceptanceCriteria String?
+  invoiceDate        DateTime? @db.Date
+  paymentStatus      String?   @db.VarChar(30)
+  paymentMilestone   String?   @db.VarChar(100)
+
+  project Project? @relation(fields: [projectId], references: [id])
+
+  @@index([projectId])
+  @@index([endDate])
+  @@schema("lumina")
+}
+
+model RaidItem {
+  id            String    @id @db.VarChar(20)
+  squadId       String?   @db.VarChar(20)
+  projectId     String?   @db.VarChar(20)
+  phase         String?   @db.VarChar(50)
+  raidType      String?   @db.VarChar(20)
+  category      String?   @db.VarChar(50)
+  description   String?
+  impact        String?   @db.VarChar(20)
+  likelihood    String?   @db.VarChar(50)
+  mitigation    String?
+  ownerId       String?   @db.VarChar(20)
+  status        String?   @db.VarChar(20)
+  createdAt     DateTime? @db.Date
+  startDate     DateTime? @db.Date
+  targetEndDate DateTime? @db.Date
+  evidenceLink  String?
+  lastUpdate    DateTime? @db.Date
+
+  squad   Squad?    @relation(fields: [squadId], references: [id])
+  project Project?  @relation(fields: [projectId], references: [id])
+  owner   Employee? @relation(fields: [ownerId], references: [id])
+
+  @@index([projectId])
+  @@index([status, impact])
+  @@index([ownerId])
+  @@schema("lumina")
+}
+
+model PnlReport {
+  id                  String    @id @db.VarChar(20)
+  projectId           String?   @db.VarChar(20)
+  squadId             String?   @db.VarChar(20)
+  weekReport          String?   @db.VarChar(20)
+  submitDate          DateTime? @db.Date
+  totalRevenueMd      Decimal?  @db.Decimal(10, 2)
+  totalBudgetMd       Decimal?  @db.Decimal(10, 2)
+  totalPlanCostMd     Decimal?  @db.Decimal(10, 2)
+  kdPlanCostMd        Decimal?  @db.Decimal(10, 2)
+  nonKdPlanCostMd     Decimal?  @db.Decimal(10, 2)
+  spentCostMd         Decimal?  @db.Decimal(10, 2)
+  remainingPlanCostMd Decimal?  @db.Decimal(10, 2)
+  grossProfitMd       Decimal?  @db.Decimal(10, 2)
+  profitMarginPct     Decimal?  @db.Decimal(10, 2)
+  pctCompleted        Decimal?  @db.Decimal(5, 2)
+
+  project Project? @relation(fields: [projectId], references: [id])
+  squad   Squad?   @relation(fields: [squadId], references: [id])
+
+  @@schema("lumina")
+}
+
+model WeeklyReport {
+  id               String    @id @db.VarChar(20)
+  projectId        String?   @db.VarChar(20)
+  pmId             String?   @db.VarChar(20)
+  weekReport       String?   @db.VarChar(20)
+  pnlStatus        String?   @db.VarChar(20)
+  raidStatus       String?   @db.VarChar(20)
+  allocationStatus String?   @db.VarChar(20)
+  milestoneStatus  String?   @db.VarChar(20)
+  sentStatus       String?   @db.VarChar(20)
+  sentTime         DateTime? @db.Timestamptz
+
+  project Project?  @relation(fields: [projectId], references: [id])
+  pm      Employee? @relation(fields: [pmId], references: [id])
+
+  @@index([projectId, weekReport])
+  @@index([weekReport])
+  @@schema("lumina")
+}
+
+model ActionItem {
+  id          String    @id @db.VarChar(20)
+  title       String    @db.VarChar(255)
+  description String?
+  picId       String?   @db.VarChar(20)
+  targetTable String?   @db.VarChar(50)
+  targetId    String?   @db.VarChar(20)
+  projectId   String?   @db.VarChar(20)
+  actionType  String?   @db.VarChar(30)
+  priority    String?   @db.VarChar(20)
+  status      String?   @db.VarChar(20)
+  createdAt   DateTime? @db.Timestamptz
+  updatedAt   DateTime? @db.Timestamptz
+  note        String?
+
+  pic     Employee? @relation(fields: [picId], references: [id])
+  project Project?  @relation(fields: [projectId], references: [id])
+
+  @@index([projectId])
+  @@index([status])
+  @@index([picId])
+  @@schema("lumina")
+}
+
+// ---------------------------------------------------------------------------
+// 5. Finance & Budgets
+// ---------------------------------------------------------------------------
+
+model Budget {
+  id           String    @id @db.VarChar(20)
+  projectId    String?   @db.VarChar(20)
+  requestById  String?   @db.VarChar(20)
+  requestToId  String?   @db.VarChar(20)
+  approvedById String?   @db.VarChar(20)
+  createdDate  DateTime? @db.Date
+  requestDate  DateTime? @db.Date
+  approvedDate DateTime? @db.Date
+  status       String?   @db.VarChar(20)
+  allocMd      Decimal?  @db.Decimal(10, 2)
+  note         String?
+  isActive     Boolean   @default(false)
+
+  project     Project?         @relation(fields: [projectId], references: [id])
+  requestBy   Employee?        @relation("BudgetRequestBy", fields: [requestById], references: [id])
+  approvedBy  Employee?        @relation("BudgetApprovedBy", fields: [approvedById], references: [id])
+  snapshots   BudgetSnapshot[]
+  allocations Allocation[]
+
+  @@index([projectId])
+  @@index([status])
+  @@schema("lumina")
+}
+
+model BudgetSnapshot {
+  id          String   @id @db.VarChar(20)
+  budgetId    String?  @db.VarChar(20)
+  version     Int
+  data        Json     @db.JsonB
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  createdById String?  @db.VarChar(20)
+
+  budget    Budget?   @relation(fields: [budgetId], references: [id])
+  createdBy Employee? @relation(fields: [createdById], references: [id])
+
+  @@schema("lumina")
+}
+
+model Expense {
+  id            String    @id @db.VarChar(20)
+  projectId     String?   @db.VarChar(20)
+  squadId       String?   @db.VarChar(20)
+  expenseType   String?   @db.VarChar(100)
+  expenseName   String?   @db.VarChar(100)
+  contractCode  String?   @db.VarChar(50)
+  description   String?
+  paymentDate   DateTime? @db.Date
+  paymentStatus String?   @db.VarChar(30)
+  amountVnd     Decimal?  @db.Decimal(15, 2)
+  amountUsd     Decimal?  @db.Decimal(15, 2)
+  usdRate       Decimal?  @db.Decimal(10, 2)
+  convertedSrMd Decimal?  @db.Decimal(10, 2)
+
+  project Project? @relation(fields: [projectId], references: [id])
+  squad   Squad?   @relation(fields: [squadId], references: [id])
+
+  @@index([projectId])
+  @@index([paymentStatus])
+  @@schema("lumina")
+}
+
+// ---------------------------------------------------------------------------
+// 6. Time Tracking
+// ---------------------------------------------------------------------------
+
+model Logwork {
+  id         String    @id @db.VarChar(20)
+  employeeId String?   @db.VarChar(20)
+  projectId  String?   @db.VarChar(20)
+  date       DateTime? @db.Date
+  effort     Decimal?  @db.Decimal(4, 2)
+  note       String?
+  seniority  Decimal?  @db.Decimal(4, 2)
+  srMd       Decimal?  @db.Decimal(10, 2)
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+
+  employee Employee? @relation(fields: [employeeId], references: [id])
+  project  Project?  @relation(fields: [projectId], references: [id])
+
+  @@index([employeeId, date])
+  @@index([projectId, date])
+  @@schema("lumina")
+}
+
+// ---------------------------------------------------------------------------
+// 7. System & RBAC
+// ---------------------------------------------------------------------------
+
+model WebPermission {
+  id          Int     @id @default(autoincrement())
+  role        String  @db.VarChar(50)
+  resource    String  @db.VarChar(50)
+  action      String  @db.VarChar(20)
+  scope       String? @db.VarChar(30)
+  description String?
+
+  @@map("web_permissions")
+  @@schema("lumina")
+}
+
+model Config {
+  key   String @id @db.VarChar(50)
+  value Json   @db.JsonB
+
+  @@map("config")
+  @@schema("lumina")
+}
+
+// Audit trail for Google Sheets sync runs. Each row = one attempt against one sheet.
+// status: pending | success | failed | retried
+// Used by retry policy + Observability dashboard.
+model SyncHistory {
+  id           String    @id @db.VarChar(36)
+  sheetId      String    @db.VarChar(50)
+  status       String    @db.VarChar(20)
+  attempt      Int       @default(1)
+  startedAt    DateTime  @default(now()) @db.Timestamptz
+  finishedAt   DateTime? @db.Timestamptz
+  durationMs   Int?
+  totalRows    Int?
+  syncedCount  Int?
+  skippedCount Int?
+  deletedCount Int?
+  error        String?
+  triggeredBy  String?   @db.VarChar(50) // 'manual:userId' | 'cron' | 'startup'
+  metadata     Json?     @db.JsonB
+
+  @@index([sheetId, startedAt])
+  @@index([status])
+  @@map("sync_history")
+  @@schema("lumina")
+}
+
+enum SkillDashboardStatus {
+  ACTIVE
+  INACTIVE
+
+  @@schema("lumina")
+}
+
+enum SkillQuarter {
+  Q1
+  Q2
+  Q3
+  Q4
+
+  @@schema("lumina")
+}
+
+model CapabilityFramework {
+  id          String               @id @default(uuid()) @db.VarChar(36)
+  code        String               @unique(map: "capability_frameworks_code_key") @db.VarChar(50)
+  name        String               @db.VarChar(150)
+  description String?              @db.Text
+  version     String?              @db.VarChar(30)
+  status      SkillDashboardStatus @default(ACTIVE)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+
+  groups CapabilityGroup[]
+  skills Skill[]
+
+  @@map("capability_frameworks")
+  @@schema("lumina")
+}
+
+model CapabilityGroup {
+  id           String               @id @default(uuid()) @db.VarChar(36)
+  frameworkId  String               @map("framework_id") @db.VarChar(36)
+  code         String               @db.VarChar(50)
+  name         String               @db.VarChar(150)
+  description  String?              @db.Text
+  targetLevel  Int?                 @map("target_level")
+  status       SkillDashboardStatus @default(ACTIVE)
+  displayOrder Int                  @default(0) @map("display_order")
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+
+  framework CapabilityFramework       @relation(fields: [frameworkId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  skills    Skill[]
+  members   EmployeeCapabilityGroup[]
+
+  @@unique([frameworkId, code], map: "capability_groups_framework_id_code_key")
+  @@index([frameworkId, status, displayOrder], map: "capability_groups_framework_id_status_display_order_idx")
+  @@map("capability_groups")
+  @@schema("lumina")
+}
+
+model Skill {
+  id           String               @id @default(uuid()) @db.VarChar(36)
+  frameworkId  String               @map("framework_id") @db.VarChar(36)
+  groupId      String               @map("group_id") @db.VarChar(36)
+  code         String               @db.VarChar(50)
+  name         String               @db.VarChar(150)
+  description  String?              @db.Text
+  targetLevel  Int?                 @map("target_level")
+  status       SkillDashboardStatus @default(ACTIVE)
+  displayOrder Int                  @default(0) @map("display_order")
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+
+  framework   CapabilityFramework @relation(fields: [frameworkId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  group       CapabilityGroup     @relation(fields: [groupId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assessments SkillAssessment[]
+
+  @@unique([frameworkId, code], map: "skills_framework_id_code_key")
+  @@unique([groupId, code], map: "skills_group_id_code_key")
+  @@index([groupId, status, displayOrder], map: "skills_group_id_status_display_order_idx")
+  @@index([frameworkId, status], map: "skills_framework_id_status_idx")
+  @@map("skills")
+  @@schema("lumina")
+}
+
+model SkillAssessment {
+  id                  String       @id @default(uuid()) @db.VarChar(36)
+  employeeId          String       @map("employee_id") @db.VarChar(20)
+  skillId             String       @map("skill_id") @db.VarChar(36)
+  year                Int
+  quarter             SkillQuarter
+  level               Int
+  targetLevelSnapshot Int?         @map("target_level_snapshot")
+  note                String?      @db.VarChar(2000)
+  assessedBy          String       @map("assessed_by") @db.VarChar(20)
+  assessedAt          DateTime     @default(now()) @map("assessed_at") @db.Timestamptz
+  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  employee Employee @relation("SkillAssessmentEmployee", fields: [employeeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  skill    Skill    @relation(fields: [skillId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assessor Employee @relation("SkillAssessmentAssessedBy", fields: [assessedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([employeeId, skillId, year, quarter], map: "skill_assessments_employee_id_skill_id_year_quarter_key")
+  @@index([year, quarter], map: "skill_assessments_year_quarter_idx")
+  @@index([skillId, year, quarter], map: "skill_assessments_skill_id_year_quarter_idx")
+  @@index([employeeId, year, quarter], map: "skill_assessments_employee_id_year_quarter_idx")
+  @@map("skill_assessments")
+  @@schema("lumina")
+}
+
+model SkillPeriodLock {
+  id        String       @id @default(uuid()) @db.VarChar(36)
+  year      Int
+  quarter   SkillQuarter
+  isLocked  Boolean      @default(false) @map("is_locked")
+  lockedAt  DateTime?    @map("locked_at") @db.Timestamptz
+  lockedBy  String?      @map("locked_by") @db.VarChar(20)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  locker Employee? @relation("SkillPeriodLockLockedBy", fields: [lockedBy], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@unique([year, quarter], map: "skill_period_locks_year_quarter_key")
+  @@map("skill_period_locks")
+  @@schema("lumina")
+}
+
+model SkillAuditLog {
+  id         String        @id @default(uuid()) @db.VarChar(36)
+  entityType String        @map("entity_type") @db.VarChar(40)
+  entityId   String        @map("entity_id") @db.VarChar(36)
+  action     String        @db.VarChar(30)
+  year       Int?
+  quarter    SkillQuarter?
+  beforeData Json?         @map("before_data") @db.JsonB
+  afterData  Json?         @map("after_data") @db.JsonB
+  changedBy  String        @map("changed_by") @db.VarChar(20)
+  changedAt  DateTime      @default(now()) @map("changed_at") @db.Timestamptz
+
+  actor Employee @relation("SkillAuditLogChangedBy", fields: [changedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([entityType, entityId, changedAt(sort: Desc)], map: "skill_audit_logs_entity_type_entity_id_changed_at_idx")
+  @@map("skill_audit_logs")
+  @@schema("lumina")
+}
+
+model EmployeeCapabilityGroup {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  employeeId String   @map("employee_id") @db.VarChar(20)
+  groupId    String   @map("group_id") @db.VarChar(36)
+  assignedBy String?  @map("assigned_by") @db.VarChar(20)
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.Timestamptz
+
+  employee Employee        @relation("EmployeeCapabilityGroupMember", fields: [employeeId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  group    CapabilityGroup @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  assigner Employee?       @relation("EmployeeCapabilityGroupAssignedBy", fields: [assignedBy], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@unique([employeeId, groupId], map: "employee_capability_groups_employee_id_group_id_key")
+  @@index([groupId], map: "employee_capability_groups_group_id_idx")
+  @@index([employeeId], map: "employee_capability_groups_employee_id_idx")
+  @@map("employee_capability_groups")
+  @@schema("lumina")
+}

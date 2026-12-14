@@ -1,0 +1,64 @@
+<div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333; line-height: 1.5; max-width: 640px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 4px; background-color: #fff;">
+
+    <div style="background-color: #c62828; color: #ffffff; padding: 16px 20px; text-align: center; border-radius: 4px 4px 0 0;">
+        <h2 style="margin: 0; font-size: 18px; letter-spacing: 0.5px;">⚠️ RAID ESCALATION ALERT</h2>
+        <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;"><%= reportDate %></p>
+    </div>
+
+    <div style="padding: 20px;">
+        <p style="margin-top: 0; font-size: 14px;">
+            Hi PMO team,
+        </p>
+        <p style="font-size: 14px;">
+            <strong><%= items.length %></strong> RAID item(s) require escalation under the current policy
+            (Critical &gt; 1 day, High &gt; 3 days, or any item past `targetEndDate`).
+        </p>
+
+        <table cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px;">
+            <thead>
+                <tr style="background-color: #f5f5f5;">
+                    <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">ID</th>
+                    <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Project</th>
+                    <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Type / Impact</th>
+                    <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Owner</th>
+                    <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Reason</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% items.forEach(function(item) { %>
+                    <tr>
+                        <td style="padding: 8px 10px; border-bottom: 1px solid #eee; font-family: monospace; font-size: 12px; color: #555;">
+                            <%= item.id %>
+                        </td>
+                        <td style="padding: 8px 10px; border-bottom: 1px solid #eee;">
+                            <%= item.project?.name || item.projectId || '-' %>
+                        </td>
+                        <td style="padding: 8px 10px; border-bottom: 1px solid #eee;">
+                            <%= item.raidType || '-' %> /
+                            <span style="color: <%= item.impact === 'Critical' ? '#c62828' : '#f57c00' %>; font-weight: bold;">
+                                <%= item.impact || '-' %>
+                            </span>
+                        </td>
+                        <td style="padding: 8px 10px; border-bottom: 1px solid #eee;">
+                            <%= item.owner?.fullName || 'Unassigned' %>
+                        </td>
+                        <td style="padding: 8px 10px; border-bottom: 1px solid #eee; color: #666;">
+                            <%= item.escalationReason %>
+                        </td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+
+        <div style="text-align: center; margin: 25px 0;">
+            <a href="<%= dashboardUrl %>/raid" style="background-color: #c62828; color: #ffffff; padding: 10px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block; font-size: 14px;">
+                Open RAID Tracker
+            </a>
+        </div>
+
+        <p style="font-size: 12px; color: #888; text-align: center; margin-bottom: 0; border-top: 1px solid #eee; padding-top: 15px;">
+            Automated escalation from Lumina. Generated daily 09:00 ICT.<br>
+            Policy: Critical&gt;1d, High&gt;3d unresolved, or past targetEndDate.
+        </p>
+    </div>
+</div>
